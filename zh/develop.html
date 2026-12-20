@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>教程 · 构建你的 Electron 应用</title>
+    <meta name="description" content="做一个标准 Electron 应用，用一条 CLI 打包成 .fluyt 文件，再经 Fluyt Store 安装。" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4.2' fill='%23e2e1f1'/%3E%3Crect x='3.4' y='3' width='4.6' height='4.6' rx='1.3' fill='%23f86e51'/%3E%3Crect x='8.9' y='3' width='4.6' height='4.6' rx='1.3' fill='%2380b6a8'/%3E%3Ccircle cx='5.7' cy='10.6' r='2.3' fill='%2398a5e9'/%3E%3Crect x='8.9' y='8.3' width='4.6' height='4.6' rx='2' fill='%23eba6b8'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="../assets/site.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">跳到正文</a>
+
+    <header class="site-header">
+      <div class="wrap bar">
+        <a class="brand" href="./index.html">
+          <svg class="mark" viewBox="0 0 16 16" aria-hidden="true">
+            <rect x="0" y="0" width="16" height="16" rx="4.2" fill="#e2e1f1" />
+            <rect x="3.4" y="3" width="4.6" height="4.6" rx="1.3" fill="#f86e51" />
+            <rect x="8.9" y="3" width="4.6" height="4.6" rx="1.3" fill="#80b6a8" />
+            <circle cx="5.7" cy="10.6" r="2.3" fill="#98a5e9" />
+            <rect x="8.9" y="8.3" width="4.6" height="4.6" rx="2" fill="#eba6b8" />
+          </svg>
+          <span>Fluyt</span>
+        </a>
+        <nav class="site-nav" aria-label="主导航">
+          <a href="./index.html">首页</a>
+          <a href="./develop.html" aria-current="page">教程</a>
+          <a class="lang" href="../develop.html" hreflang="en">English</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <div class="wrap">
+        <header class="page-hero">
+          <div class="eyebrow">Tutorial</div>
+          <h1>构建你的 Electron 应用</h1>
+          <p class="page-lede">从 <code>electron .</code> 拉得起来的最小应用开始，四步走完打包、安装、运行。</p>
+          <div class="meta-row">
+            <span class="meta-chip">4 steps</span>
+            <span class="meta-chip">Windows · Linux</span>
+            <span class="meta-chip">Node.js ^20.19 || &gt;=22.12</span>
+          </div>
+        </header>
+      </div>
+
+      <div class="wrap docs-layout">
+        <nav class="toc" aria-label="本页目录">
+          <a href="#prep">开始之前</a>
+          <a href="#what">Fluyt 应用是什么</a>
+          <a href="#app">第 1 步 · 做一个能跑的 Electron 应用</a>
+          <a href="#build">第 2 步 · 打包成 .fluyt</a>
+          <a href="#install">第 3 步 · 用 Fluyt Store 安装并运行</a>
+          <a href="#launch">第 4 步 · 运行时在启动时做什么</a>
+          <a href="#rules">参考</a>
+        </nav>
+
+        <article class="doc">
+          <p>
+            这篇教程从一个最小的 Electron 应用起步，用一条 CLI 把它打成 <code>.fluyt</code> 文件，再经 Fluyt Store
+            安装运行。Fluyt 不改你写 Electron 的方式——应用里每一行都是普通 Electron 代码。
+          </p>
+
+          <h2 class="sub" id="prep">开始之前</h2>
+          <ul>
+            <li>
+              先装好 Fluyt Runtime：Windows 上是 <code>fluyt-runtime-Setup-&lt;version&gt;-x64.exe</code>（下载地址：待补），
+              可安装给所有用户（<code>C:\Program Files</code>）或当前用户（<code>%LocalAppData%\Programs</code>）；
+              Linux 上是 <code>fluyt-runtime_&lt;debian-version&gt;_amd64.deb</code>，用 <code>dpkg</code> /
+              <code>apt</code> 安装到 <code>/opt/fluyt</code>。安装运行时会同时装好 Fluyt Store。
+            </li>
+            <li>macOS 尚未适配。</li>
+            <li>Node.js <code>^20.19.0 || &gt;=22.12.0</code>（CLI 需要）。</li>
+          </ul>
+
+          <h2 class="sub" id="what">Fluyt 应用是什么</h2>
+          <p>
+            就是一个能直接跑的 Electron 应用目录——<code>electron &lt;dir&gt;</code> 拉得起来的那个。Fluyt
+            不要求你多写什么，唯一的可选配置是源目录里的 <code>fluyt.json</code>：<code>{ "platforms": ["windows"] }</code>
+            （<code>windows</code> / <code>macos</code> / <code>linux</code>，不写或 <code>null</code> 就是全平台）。
+          </p>
+          <p>
+            应用 id 就是 <code>package.json</code> 的 <code>name</code>（1–32 个字符，小写字母开头，后面只能是小写字母、数字和
+            连字符），所以命令都不用另传 id。目录根上有多尺寸 <code>icon.ico</code>，Fluyt 直接原样拿来当 Windows 任务栏和
+            快捷方式图标（可选的 <code>icon.png</code> 对应 Linux 桌面启动器）；没有也能构建、安装、运行，用默认图标。
+            <code>fluyt build</code> 读 <code>package.json</code>、检查目录，然后写出包文件——它不会替你构建普通 Electron
+            项目，也不碰你的代码。
+          </p>
+
+          <h2 class="sub" id="app">第 1 步 · 做一个能跑的 Electron 应用</h2>
+          <p>
+            用你顺手的 Electron 方案就行——electron-vite、Electron Forge，或者手写 <code>main.js</code>。工具会产出到
+            <code>dist/</code>、<code>out/</code> 这类目录的话，先跑生产构建，再把那个目录交给 <code>fluyt build</code>。
+          </p>
+          <p>为了把流程走通，下面是一个最小的纯 JS 应用：</p>
+          <pre><code>my-todo/
+  package.json
+  main.js
+  index.html</code></pre>
+          <p>Fluyt 关心的是 <code>package.json</code> 里的身份字段：</p>
+          <pre><code>{
+  "name": "my-todo",
+  "productName": "My Todo",
+  "version": "0.1.0",
+  "main": "main.js"
+}</code></pre>
+          <p>
+            真要发出去的项目还会带自己的脚本、<code>electron</code> 开发依赖、运行时需要的 <code>node_modules</code>
+            等等，这些 Fluyt 一概不碰。
+          </p>
+          <p>普通的 Electron 主进程——里面没有任何 fluyt 专属的东西：</p>
+          <pre><code>const { app, BrowserWindow } = require('electron')
+const path = require('node:path')
+
+function createWindow() {
+  const win = new BrowserWindow({ width: 720, height: 520 })
+  win.loadFile(path.join(__dirname, 'index.html'))
+}
+
+app.whenReady().then(createWindow)
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit()
+})</code></pre>
+          <p>
+            构建前先确认目录自己能跑：<code>npx electron .</code>（或你自己的启动脚本）能弹出窗口。Fluyt 打包装上的就是
+            这个目录。
+          </p>
+
+          <h2 class="sub" id="build">第 2 步 · 打包成 .fluyt</h2>
+          <p>在应用目录里运行构建器：</p>
+          <pre><code>$ npx @fluyt/cli build
+packaged my-todo@0.1.0 → C:\…\my-todo\dist-apps\my-todo-0.1.0.fluyt</code></pre>
+          <p>
+            也可以指定别的目录和输出位置：<code>npx @fluyt/cli build &lt;app-dir&gt; --out dist-apps</code>。包会写到
+            <code>&lt;out&gt;/&lt;id&gt;-&lt;version&gt;.fluyt</code>，默认输出目录是 <code>dist-apps</code>。
+          </p>
+          <p>
+            一个 <code>.fluyt</code> 文件就是 zip，归档根下只有一个以应用 id 命名的文件夹：
+          </p>
+          <pre><code>my-todo-0.1.0.fluyt
+  my-todo/
+    package.json
+    main.js
+    index.html</code></pre>
+          <p>
+            没有投影出来的清单：<code>fluyt.json</code> 只是上面那份可选的源配置，原样复制。安装就是把这个文件解压到
+            <code>~/.fluyt/apps</code>，得到 <code>~/.fluyt/apps/my-todo/</code>。检查是全有或全无：id 形状不对、缺
+            <code>main</code>、源 <code>fluyt.json</code> 有多余字段，都会直接停下，把所有原因一次列出来。
+          </p>
+
+          <h2 class="sub" id="install">第 3 步 · 用 Fluyt Store 安装并运行</h2>
+          <p>发布和安装各只有一步：</p>
+          <ul>
+            <li>
+              发布：把 <code>.fluyt</code> 文件直接发给用户。
+            </li>
+            <li>
+              安装：把 <code>.fluyt</code> 文件拖进 Fluyt Store（拖入新版本会覆盖已装版本）。
+            </li>
+          </ul>
+          <p>
+            Fluyt Store 会把应用铺到 <code>~/.fluyt/apps/my-todo/</code>，并创建桌面快捷方式（Linux 上叫启动器，这里统一叫
+            快捷方式）。从快捷方式启动，直接开窗，没有确认门槛。还没有代码签名，Windows SmartScreen 第一次可能会拦一下——
+            点「仍要运行」就行。
+          </p>
+          <p>
+            既然安装只是解压，你也可以手动把 <code>.fluyt</code> 解压到 <code>~/.fluyt/apps</code>。这样装的应用不会自动
+            有快捷方式；打开 Fluyt Store 可以重建它的快捷方式。卸载会删掉应用目录和快捷方式/启动器，
+            <code>~/.fluyt/data/&lt;id&gt;</code> 原样保留。没有管理应用的命令行。
+          </p>
+
+          <h2 class="sub" id="launch">第 4 步 · 运行时在启动时做什么</h2>
+          <p>
+            运行时就是一份共享的 Electron 安装加一个很薄的启动器。应用启动时，在你的 <code>main</code> 跑起来之前，它先做五件事：
+          </p>
+          <ol>
+            <li>读应用目录根上的 <code>package.json</code> 和可选 <code>fluyt.json</code> 并校验；平台不匹配就拒绝启动。</li>
+            <li>
+              设好应用名，把 <code>app.getPath('userData')</code> 指到 <code>~/.fluyt/data/&lt;id&gt;</code>——标准应用照常读
+              <code>userData</code>，压根不用知道 Fluyt 存在。
+            </li>
+            <li>
+              把可选的 <code>icon.ico</code> 展到 <code>~/.fluyt/icons/&lt;id&gt;.ico</code>（Linux 上是
+              <code>icon.png</code>），再给每个窗口设上这个应用自己的任务栏 / 桌面身份。
+            </li>
+            <li>
+              直接从 <code>~/.fluyt/apps/&lt;id&gt;</code> 运行你 <code>package.json</code> 里的
+              <code>main</code>，带上应用自己的参数和身份。
+            </li>
+            <li>
+              启动时不解包：装好的应用目录就是解压好的包，启动只读元数据和应用自己的文件。
+            </li>
+          </ol>
+          <p>
+            什么都不注入：没有 DOM、preload、CSP、主题和菜单。窗口、进程、外观都是你的。一次启动一个应用，一棵进程树——应用之间只共用装好的运行时文件，别的互不相干。
+          </p>
+          <div class="note">
+            <b>一个坑：</b><code>app.getAppPath()</code> 指向运行时，不是装好的应用目录。定位自己的文件用
+            <code>__dirname</code>（或 <code>import.meta.url</code>），就像上面的 <code>main.js</code>。
+          </div>
+
+          <h2 class="sub" id="rules">参考</h2>
+          <p>用户主目录下长这样：</p>
+          <pre><code>~/.fluyt/                       （Windows：%USERPROFILE%\.fluyt\）
+  apps/&lt;id&gt;/                   已安装的应用目录（.fluyt 解压所得）
+  data/&lt;id&gt;/                   应用的 userData —— 卸载后保留
+  icons/&lt;id&gt;.ico               展平后的 Windows 任务栏图标（仅当应用带 icon.ico）
+  icons/&lt;id&gt;.png               展平后的 Linux 桌面图标（仅当应用带 icon.png）
+  staging/                     Store 下载 / 安装暂存区
+  runtime.json                 运行时版本标记</code></pre>
+          <p>
+            运行时本身不在那棵树里：Windows 上在 <code>C:\Program Files</code>（所有用户）或
+            <code>%LocalAppData%\Programs</code>（当前用户）；Linux 上在 <code>/opt/fluyt</code>，入口是
+            <code>/usr/bin/fluyt-runtime</code>。
+          </p>
+          <p>
+            仓库里自带的 React 应用项目（依赖私有包 <code>@fluyt/app-kit</code>）稍微特殊：<code>fluyt build</code>
+            会顺带跑 Vite/esbuild 构建，<code>fluyt dev</code> 用来开发调试。标准 Electron 应用只需要
+            <code>build</code> 加 Fluyt Store 两步。
+          </p>
+
+          <p class="doc-foot">
+            本页的命令和输出与 0.5 的 CLI 一致；长路径用 <code>…</code> 省略。
+          </p>
+        </article>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <div class="foot-grid">
+          <div class="foot-brand">
+            <a class="brand" href="./index.html">
+              <svg class="mark" viewBox="0 0 16 16" aria-hidden="true">
+                <rect x="0" y="0" width="16" height="16" rx="4.2" fill="#e2e1f1" />
+                <rect x="3.4" y="3" width="4.6" height="4.6" rx="1.3" fill="#f86e51" />
+                <rect x="8.9" y="3" width="4.6" height="4.6" rx="1.3" fill="#80b6a8" />
+                <circle cx="5.7" cy="10.6" r="2.3" fill="#98a5e9" />
+                <rect x="8.9" y="8.3" width="4.6" height="4.6" rx="2" fill="#eba6b8" />
+              </svg>
+              <span>Fluyt</span>
+            </a>
+            <p>Electron 运行时只装一次，Fluyt 应用以很小的 <code>.fluyt</code> 包经 Fluyt Store 安装管理。</p>
+          </div>
+          <div class="foot-cols">
+            <div class="foot-col">
+              <h4>页面</h4>
+              <a href="./index.html">首页</a>
+              <a href="./develop.html">教程</a>
+            </div>
+            <div class="foot-col">
+              <h4>语言</h4>
+              <a href="../develop.html" hreflang="en">English</a>
+            </div>
+          </div>
+        </div>
+        <div class="foot-bottom">
+          <span>Fluyt · MIT 许可</span>
+          <span>Electron 运行时 · Windows 与 Linux</span>
+        </div>
+      </div>
+    </footer>
+
+    <script src="../assets/site.js"></script>
+  </body>
+</html>

@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tutorial · Build your Electron app</title>
+    <meta name="description" content="Build a standard Electron app, package it as a .fluyt file with one CLI, and install it through Fluyt Store." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4.2' fill='%23e2e1f1'/%3E%3Crect x='3.4' y='3' width='4.6' height='4.6' rx='1.3' fill='%23f86e51'/%3E%3Crect x='8.9' y='3' width='4.6' height='4.6' rx='1.3' fill='%2380b6a8'/%3E%3Ccircle cx='5.7' cy='10.6' r='2.3' fill='%2398a5e9'/%3E%3Crect x='8.9' y='8.3' width='4.6' height='4.6' rx='2' fill='%23eba6b8'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="./assets/site.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="wrap bar">
+        <a class="brand" href="./index.html">
+          <svg class="mark" viewBox="0 0 16 16" aria-hidden="true">
+            <rect x="0" y="0" width="16" height="16" rx="4.2" fill="#e2e1f1" />
+            <rect x="3.4" y="3" width="4.6" height="4.6" rx="1.3" fill="#f86e51" />
+            <rect x="8.9" y="3" width="4.6" height="4.6" rx="1.3" fill="#80b6a8" />
+            <circle cx="5.7" cy="10.6" r="2.3" fill="#98a5e9" />
+            <rect x="8.9" y="8.3" width="4.6" height="4.6" rx="2" fill="#eba6b8" />
+          </svg>
+          <span>Fluyt</span>
+        </a>
+        <nav class="site-nav" aria-label="Main navigation">
+          <a href="./index.html">Home</a>
+          <a href="./develop.html" aria-current="page">Tutorial</a>
+          <a class="lang" href="./zh/develop.html" hreflang="zh-CN" lang="zh-CN">中文</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <div class="wrap">
+        <header class="page-hero">
+          <div class="eyebrow">Tutorial</div>
+          <h1>Build your Electron app</h1>
+          <p class="page-lede">Start from a minimal app <code>electron .</code> can launch and walk through packaging, installing and running in four steps.</p>
+          <div class="meta-row">
+            <span class="meta-chip">4 steps</span>
+            <span class="meta-chip">Windows · Linux</span>
+            <span class="meta-chip">Node.js ^20.19 || &gt;=22.12</span>
+          </div>
+        </header>
+      </div>
+
+      <div class="wrap docs-layout">
+        <nav class="toc" aria-label="On this page">
+          <a href="#prep">Before you start</a>
+          <a href="#what">What a Fluyt app is</a>
+          <a href="#app">Step 1 · Make a runnable Electron app</a>
+          <a href="#build">Step 2 · Package it as .fluyt</a>
+          <a href="#install">Step 3 · Install and run it with Fluyt Store</a>
+          <a href="#launch">Step 4 · What the runtime does at launch</a>
+          <a href="#rules">Reference</a>
+        </nav>
+
+        <article class="doc">
+          <p>
+            This walkthrough builds a minimal Electron app, packages it as a <code>.fluyt</code> file with one CLI,
+            and installs it through Fluyt Store. Fluyt does not change how you write Electron: everything in the app is
+            ordinary Electron code.
+          </p>
+
+          <h2 class="sub" id="prep">Before you start</h2>
+          <ul>
+            <li>
+              Install the Fluyt Runtime: on Windows <code>fluyt-runtime-Setup-&lt;version&gt;-x64.exe</code>
+              (download address: TBD), which installs for all users under <code>C:\Program Files</code> or for the
+              current user under <code>%LocalAppData%\Programs</code>; on Linux the
+              <code>fluyt-runtime_&lt;debian-version&gt;_amd64.deb</code> package installed with
+              <code>dpkg</code> / <code>apt</code> under <code>/opt/fluyt</code>. Installing the runtime also
+              installs Fluyt Store.
+            </li>
+            <li>macOS is not adapted yet.</li>
+            <li>Node.js <code>^20.19.0 || &gt;=22.12.0</code> (needed by the CLI).</li>
+          </ul>
+
+          <h2 class="sub" id="what">What a Fluyt app is</h2>
+          <p>
+            A runnable Electron app directory — exactly the directory <code>electron &lt;dir&gt;</code> launches.
+            Fluyt adds nothing you have to write: its only optional config is a source <code>fluyt.json</code>
+            carrying <code>{ "platforms": ["windows"] }</code> (<code>windows</code> / <code>macos</code> /
+            <code>linux</code>; omitted or <code>null</code> means all platforms).
+          </p>
+          <p>
+            The app id is the <code>package.json</code> <code>name</code> (1–32 characters: starts with a lowercase
+            letter, then lowercase letters, digits and hyphens only), so no command takes an id argument. If the app
+            already puts a multi-size <code>icon.ico</code> at its directory root, Fluyt reuses it as-is for Windows
+            taskbar and shortcut icons (an optional <code>icon.png</code> does the same for Linux desktop launchers);
+            without one the app still builds, installs and runs with the default icon. <code>fluyt build</code> reads
+            <code>package.json</code>, checks the directory, and writes the packaged file — it never builds a plain
+            Electron project and never edits your code.
+          </p>
+
+          <h2 class="sub" id="app">Step 1 · Make a runnable Electron app</h2>
+          <p>
+            Use whatever Electron setup you already have — electron-vite, Electron Forge, or a hand-written
+            <code>main.js</code>. If your tooling builds into an output directory (such as <code>dist/</code> or
+            <code>out/</code>), run its production build first and hand that directory to <code>fluyt build</code>.
+          </p>
+          <p>For the walkthrough, here is a minimal plain-JS app:</p>
+          <pre><code>my-todo/
+  package.json
+  main.js
+  index.html</code></pre>
+          <p>
+            The parts Fluyt cares about are the identity fields in <code>package.json</code>:
+          </p>
+          <pre><code>{
+  "name": "my-todo",
+  "productName": "My Todo",
+  "version": "0.1.0",
+  "main": "main.js"
+}</code></pre>
+          <p>
+            A real project also carries its own scripts, its <code>electron</code> dev dependency, the production
+            <code>node_modules</code> it needs and so on. Fluyt leaves all of that alone.
+          </p>
+          <p>An ordinary Electron main process — nothing fluyt-specific in it:</p>
+          <pre><code>const { app, BrowserWindow } = require('electron')
+const path = require('node:path')
+
+function createWindow() {
+  const win = new BrowserWindow({ width: 720, height: 520 })
+  win.loadFile(path.join(__dirname, 'index.html'))
+}
+
+app.whenReady().then(createWindow)
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit()
+})</code></pre>
+          <p>
+            Before building, check that the directory runs on its own: <code>npx electron .</code> (or your own start
+            script) should open your window. That directory — the one <code>electron &lt;dir&gt;</code> launches — is
+            what Fluyt packages and installs.
+          </p>
+
+          <h2 class="sub" id="build">Step 2 · Package it as .fluyt</h2>
+          <p>Run the builder inside the app directory:</p>
+          <pre><code>$ npx @fluyt/cli build
+packaged my-todo@0.1.0 → C:\…\my-todo\dist-apps\my-todo-0.1.0.fluyt</code></pre>
+          <p>
+            Or pass another directory and output folder:
+            <code>npx @fluyt/cli build &lt;app-dir&gt; --out dist-apps</code>. The package is written to
+            <code>&lt;out&gt;/&lt;id&gt;-&lt;version&gt;.fluyt</code>; the default output folder is
+            <code>dist-apps</code>.
+          </p>
+          <p>
+            A <code>.fluyt</code> file is a zip with one root folder named by the app id:
+          </p>
+          <pre><code>my-todo-0.1.0.fluyt
+  my-todo/
+    package.json
+    main.js
+    index.html</code></pre>
+          <p>
+            There is no projected manifest: <code>fluyt.json</code> is only the optional source config above and is
+            copied as-is. Installing is simply unzipping the file into <code>~/.fluyt/apps</code>, which produces
+            <code>~/.fluyt/apps/my-todo/</code>. The checks are all-or-nothing: a bad id shape, a missing
+            <code>main</code> or an unknown field in <code>fluyt.json</code> stops the build with every reason listed.
+          </p>
+
+          <h2 class="sub" id="install">Step 3 · Install and run it with Fluyt Store</h2>
+          <p>Publishing and installing are one step each:</p>
+          <ul>
+            <li>
+              Publish by sending the <code>.fluyt</code> file directly to users.
+            </li>
+            <li>
+              Install by dragging the <code>.fluyt</code> file into Fluyt Store (dropping a newer version overwrites
+              the installed one).
+            </li>
+          </ul>
+          <p>
+            Fluyt Store lays the app into <code>~/.fluyt/apps/my-todo/</code> and creates its desktop shortcut (called
+            a launcher on Linux; we call them shortcuts uniformly). Launch it from the shortcut — the window opens
+            directly, with no confirmation step. There is no code signing yet, so Windows SmartScreen may stop the
+            first run once — click “Run anyway”.
+          </p>
+          <p>
+            Because installation is just unzipping, you can also unzip the <code>.fluyt</code> file into
+            <code>~/.fluyt/apps</code> by hand. Such an install has no shortcut yet; open Fluyt Store and recreate the
+            app's shortcut there. Uninstalling removes the app directory and shortcut/launcher, and leaves
+            <code>~/.fluyt/data/&lt;id&gt;</code> alone. There is no command-line app manager.
+          </p>
+
+          <h2 class="sub" id="launch">Step 4 · What the runtime does at launch</h2>
+          <p>
+            The runtime is a shared Electron install with a thin launcher. When an app starts, it does five things
+            before your own <code>main</code> runs:
+          </p>
+          <ol>
+            <li>
+              Reads <code>package.json</code> and the optional <code>fluyt.json</code> from the app directory root and
+              validates them; refuses an app built for another platform.
+            </li>
+            <li>
+              Sets the app name and points <code>app.getPath('userData')</code> at
+              <code>~/.fluyt/data/&lt;id&gt;</code> — a standard app reading <code>userData</code> lands there without
+              knowing Fluyt exists.
+            </li>
+            <li>
+              Flattens the optional <code>icon.ico</code> to <code>~/.fluyt/icons/&lt;id&gt;.ico</code> (and
+              <code>icon.png</code> on Linux) and gives every window the app's own taskbar / desktop identity.
+            </li>
+            <li>
+              Runs your <code>package.json</code> <code>main</code> straight from <code>~/.fluyt/apps/&lt;id&gt;</code>,
+              with the app's own arguments and identity.
+            </li>
+            <li>
+              Nothing is unpacked at launch: the installed app directory is already the unpacked package, so startup
+              only reads its metadata and the app's own files.
+            </li>
+          </ol>
+          <p>
+            Nothing is injected: no DOM, no preload, no CSP, no theme and no menus. The window, the processes and the
+            look are yours. One app per launch, one process tree per app — apps share the installed runtime files and
+            nothing else.
+          </p>
+          <div class="note">
+            <b>One caveat:</b> <code>app.getAppPath()</code> points at the runtime, not the installed app directory. Locate your own
+            files with <code>__dirname</code> (or <code>import.meta.url</code>), as in the <code>main.js</code> above.
+          </div>
+
+          <h2 class="sub" id="rules">Reference</h2>
+          <p>Where things live under the user's home:</p>
+          <pre><code>~/.fluyt/                       (Windows: %USERPROFILE%\.fluyt\)
+  apps/&lt;id&gt;/                    installed app directory (unzipped from .fluyt)
+  data/&lt;id&gt;/                    your app's userData — survives uninstall
+  icons/&lt;id&gt;.ico                flattened Windows taskbar icon (only when the app carries icon.ico)
+  icons/&lt;id&gt;.png                flattened Linux desktop icon (only when the app carries icon.png)
+  staging/                      Store download / install scratch space
+  runtime.json                  runtime version marker</code></pre>
+          <p>
+            The runtime itself lives outside that tree: on Windows under <code>C:\Program Files</code> (all users)
+            or <code>%LocalAppData%\Programs</code> (current user); on Linux under <code>/opt/fluyt</code> with
+            <code>/usr/bin/fluyt-runtime</code>.
+          </p>
+          <p>
+            For the React app projects inside this repository itself, <code>fluyt build</code> also runs the
+            Vite/esbuild build (they import our private <code>@fluyt/app-kit</code>), and <code>fluyt dev</code> runs
+            them in development. For a standard Electron app, <code>build</code> plus Fluyt Store is the whole
+            workflow.
+          </p>
+
+          <p class="doc-foot">
+            Commands and outputs follow the 0.5 CLI; long paths are shortened with <code>…</code>.
+          </p>
+        </article>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <div class="foot-grid">
+          <div class="foot-brand">
+            <a class="brand" href="./index.html">
+              <svg class="mark" viewBox="0 0 16 16" aria-hidden="true">
+                <rect x="0" y="0" width="16" height="16" rx="4.2" fill="#e2e1f1" />
+                <rect x="3.4" y="3" width="4.6" height="4.6" rx="1.3" fill="#f86e51" />
+                <rect x="8.9" y="3" width="4.6" height="4.6" rx="1.3" fill="#80b6a8" />
+                <circle cx="5.7" cy="10.6" r="2.3" fill="#98a5e9" />
+                <rect x="8.9" y="8.3" width="4.6" height="4.6" rx="2" fill="#eba6b8" />
+              </svg>
+              <span>Fluyt</span>
+            </a>
+            <p>Installs the Electron runtime once; Fluyt apps ship as small <code>.fluyt</code> packages managed by Fluyt Store.</p>
+          </div>
+          <div class="foot-cols">
+            <div class="foot-col">
+              <h4>Pages</h4>
+              <a href="./index.html">Home</a>
+              <a href="./develop.html">Tutorial</a>
+            </div>
+            <div class="foot-col">
+              <h4>Language</h4>
+              <a href="./zh/develop.html" hreflang="zh-CN" lang="zh-CN">中文</a>
+            </div>
+          </div>
+        </div>
+        <div class="foot-bottom">
+          <span>Fluyt · MIT licensed</span>
+          <span>Electron runtime · Windows &amp; Linux</span>
+        </div>
+      </div>
+    </footer>
+
+    <script src="./assets/site.js"></script>
+  </body>
+</html>
